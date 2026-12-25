@@ -37,6 +37,14 @@ def storeLoadState : State :=
   | none    => IO.println "Did not terminate"
   | some sf => IO.println s!"r0 = {sf.regs Reg.r0}"   -- expected: 171 (0xAB)
 
+-- Bit 31 supplies the sign for signed JMP32 conditions.
+#guard evalJmp32 .jslt 0x80000000 0
+#guard evalJmp32 .jsle 0xffffffff 0
+#guard evalJmp32 .jsgt 0 0xffffffff
+#guard !(evalJmp32 .jsge 0xffffffff 0)
+#guard evalJmp32 .jgt 0xffffffff 0
+#guard evalJmp32 .jeq 0x100000000 0
+
 def callProg : Program := #[ Instr.call 42, Instr.exit ]
 
 def callRegs : RegFile :=
