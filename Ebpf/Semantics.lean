@@ -70,6 +70,11 @@ def writeMem (m : Memory) (addr : BitVec 64) (val : BitVec 64) (sz : Size) : Mem
 def zext32 (v : BitVec 64) : BitVec 64 :=
   BitVec.zeroExtend 64 (BitVec.truncate 32 v)
 
+def cmpxchgExpected (sz : Size) (r0 : BitVec 64) : BitVec 64 :=
+  match sz with
+  | .word => zext32 r0
+  | _ => r0
+
 def evalSrc (rf : RegFile) (s : Src) : BitVec 64 :=
   match s with
   | Src.reg r => rf r
@@ -287,7 +292,7 @@ inductive Step (prog : Program) : State → State → Prop where
                  | AtomicOp.xor    => oldVal ^^^ regs src
                  | AtomicOp.xchg   => regs src
                  | AtomicOp.cmpxchg =>
-                     if regs Reg.r0 = oldVal then regs src else oldVal) →
+                     if cmpxchgExpected sz (regs Reg.r0) = oldVal then regs src else oldVal) →
       mem'    = writeMem mem addr newVal sz →
       regs'   = (match op with
                  | AtomicOp.cmpxchg => (regs.set Reg.r0 oldVal)

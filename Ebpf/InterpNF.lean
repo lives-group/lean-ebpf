@@ -38,14 +38,14 @@ lemma noBackEdges_jmp32_lt
 
 /- Fuel-free interpreter -/
 
-private def evalAtomicNewVal (op : AtomicOp) (oldVal srcVal r0Val : BitVec 64) : BitVec 64 :=
+private def evalAtomicNewVal (sz : Size) (op : AtomicOp) (oldVal srcVal r0Val : BitVec 64) : BitVec 64 :=
   match op with
   | AtomicOp.add     => oldVal + srcVal
   | AtomicOp.or      => oldVal ||| srcVal
   | AtomicOp.and     => oldVal &&& srcVal
   | AtomicOp.xor     => oldVal ^^^ srcVal
   | AtomicOp.xchg    => srcVal
-  | AtomicOp.cmpxchg => if r0Val = oldVal then srcVal else oldVal
+  | AtomicOp.cmpxchg => if cmpxchgExpected sz r0Val = oldVal then srcVal else oldVal
 
 private def evalAtomicNewRegs (op : AtomicOp) (fetch : Bool) (regs : RegFile)
     (src : Reg) (oldVal : BitVec 64) : RegFile :=
@@ -107,7 +107,7 @@ private def evalAtomicNewRegs (op : AtomicOp) (fetch : Bool) (regs : RegFile)
   | some (Instr.atomic sz op fetch dst src off) =>
       let addr   := s.regs dst + BitVec.signExtend 64 off
       let oldVal := readMem s.mem addr sz
-      let newVal := evalAtomicNewVal op oldVal (s.regs src) (s.regs Reg.r0)
+      let newVal := evalAtomicNewVal sz op oldVal (s.regs src) (s.regs Reg.r0)
       let mem'   := writeMem s.mem addr newVal sz
       let regs'  := evalAtomicNewRegs op fetch s.regs src oldVal
       interpNF prog oracle hnb { regs := regs', mem := mem', pc := s.pc + 1 }
@@ -189,7 +189,7 @@ lemma interpNF_eq' (prog : Program) (oracle : CallOracle) (hnb : NoBackEdges pro
     | some (Instr.atomic sz op fetch dst src off) =>
         let addr   := s.regs dst + BitVec.signExtend 64 off
         let oldVal := readMem s.mem addr sz
-        let newVal := evalAtomicNewVal op oldVal (s.regs src) (s.regs Reg.r0)
+        let newVal := evalAtomicNewVal sz op oldVal (s.regs src) (s.regs Reg.r0)
         let mem'   := writeMem s.mem addr newVal sz
         let regs'  := evalAtomicNewRegs op fetch s.regs src oldVal
         interpNF prog oracle hnb { regs := regs', mem := mem', pc := s.pc + 1 }
@@ -337,7 +337,7 @@ private lemma interpNF_coherent_aux
         have hlt : s₀.pc < prog.size := (Array.getElem?_eq_some_iff.mp hpc).choose
         let addr   := s₀.regs dst + BitVec.signExtend 64 off
         let oldVal := readMem s₀.mem addr sz
-        let newVal := evalAtomicNewVal op oldVal (s₀.regs src) (s₀.regs Reg.r0)
+        let newVal := evalAtomicNewVal sz op oldVal (s₀.regs src) (s₀.regs Reg.r0)
         let mem'   := writeMem s₀.mem addr newVal sz
         let regs'  := evalAtomicNewRegs op fetch s₀.regs src oldVal
         cases ih { regs := regs', mem := mem', pc := s₀.pc + 1 } sf
