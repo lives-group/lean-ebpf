@@ -22,6 +22,14 @@ def addState : State :=
   | none    => IO.println "Did not terminate"
   | some sf => IO.println s!"r0 = {sf.regs Reg.r0}"   -- expected: 10
 
+-- RFC 9669 §4.1 uses the low five or six bits of a shift count.
+#guard evalAlu32 .lsh 1 32 == 1
+#guard evalAlu32 .rsh 8 33 == 4
+#guard evalAlu32 .arsh 0x80000000 33 == 0xc0000000
+#guard evalAlu64 .lsh 1 64 == 1
+#guard evalAlu64 .rsh 8 65 == 4
+#guard evalAlu64 .arsh 0x8000000000000000 65 == 0xc000000000000000
+
 def storeLoadProg : Program :=
   #[ Instr.store Size.byte Reg.r1 0 (Src.reg Reg.r2)
    , Instr.load  Size.byte Reg.r0 Reg.r1 0
