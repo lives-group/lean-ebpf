@@ -85,9 +85,9 @@ def evalAlu64 (op : AluOp) (dst src : BitVec 64) : BitVec 64 :=
   | AluOp.or   => dst ||| src
   | AluOp.and  => dst &&& src
   | AluOp.xor  => dst ^^^ src
-  | AluOp.lsh  => dst <<< src.toNat
-  | AluOp.rsh  => dst >>> src.toNat
-  | AluOp.arsh => BitVec.sshiftRight dst src.toNat
+  | AluOp.lsh  => dst <<< (src.toNat % 64)
+  | AluOp.rsh  => dst >>> (src.toNat % 64)
+  | AluOp.arsh => BitVec.sshiftRight dst (src.toNat % 64)
   | AluOp.mov  => src
 
 def evalAlu32 (op : AluOp) (dst src : BitVec 64) : BitVec 64 :=
@@ -103,9 +103,9 @@ def evalAlu32 (op : AluOp) (dst src : BitVec 64) : BitVec 64 :=
     | AluOp.or   => d ||| s
     | AluOp.and  => d &&& s
     | AluOp.xor  => d ^^^ s
-    | AluOp.lsh  => d <<< s.toNat
-    | AluOp.rsh  => d >>> s.toNat
-    | AluOp.arsh => BitVec.sshiftRight d s.toNat
+    | AluOp.lsh  => d <<< (s.toNat % 32)
+    | AluOp.rsh  => d >>> (s.toNat % 32)
+    | AluOp.arsh => BitVec.sshiftRight d (s.toNat % 32)
     | AluOp.mov  => s
   BitVec.zeroExtend 64 r
 
