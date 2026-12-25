@@ -151,7 +151,11 @@ def evalEndian (e : Endian) (sz : Size) (v : BitVec 64) : BitVec 64 :=
     (b0 <<< 56) ||| (b1 <<< 48) ||| (b2 <<< 40) ||| (b3 <<< 32) |||
     (b4 <<< 24) ||| (b5 <<< 16) ||| (b6 <<< 8)  ||| b7
   match e with
-  | Endian.le => v
+  | Endian.le =>
+    match sz with
+    | Size.half => BitVec.zeroExtend 64 (BitVec.truncate 16 v)
+    | Size.word => zext32 v
+    | _ => v
   | Endian.be =>
     match sz with
     | Size.byte  => v

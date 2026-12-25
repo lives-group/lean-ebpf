@@ -56,6 +56,12 @@ def callRegs : RegFile :=
                 (fun r => sf.regs r == callRegs r)
     IO.println s!"callee-saved preserved: {ok}"   -- expected: true
 
+-- Narrow LE conversions discard high bits even on a little-endian host.
+#guard evalEndian .le .half 0x10001 == 1
+#guard evalEndian .le .word 0x100000001 == 1
+#guard evalEndian .le .dword 0x100000001 == 0x100000001
+#guard evalEndian .be .half 0x11234 == 0x3412
+
 def negProg : Program :=
   #[ Instr.neg64 Reg.r0, Instr.neg64 Reg.r0, Instr.exit ]
 
