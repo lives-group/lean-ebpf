@@ -124,9 +124,14 @@ def evalJmp64 (op : JmpOp) (dst src : BitVec 64) : Bool :=
   | JmpOp.jset => (dst &&& src) != 0
 
 def evalJmp32 (op : JmpOp) (dst src : BitVec 64) : Bool :=
-  evalJmp64 op
-    (BitVec.zeroExtend 64 (BitVec.truncate 32 dst))
-    (BitVec.zeroExtend 64 (BitVec.truncate 32 src))
+  let d := BitVec.truncate 32 dst
+  let s := BitVec.truncate 32 src
+  match op with
+  | .jsgt => d.toInt > s.toInt
+  | .jsge => d.toInt ≥ s.toInt
+  | .jslt => d.toInt < s.toInt
+  | .jsle => d.toInt ≤ s.toInt
+  | _ => evalJmp64 op (BitVec.zeroExtend 64 d) (BitVec.zeroExtend 64 s)
 
 def evalEndian (e : Endian) (sz : Size) (v : BitVec 64) : BitVec 64 :=
   let swap16 (x : BitVec 64) : BitVec 64 :=
