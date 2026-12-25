@@ -66,6 +66,21 @@ def negProg : Program :=
   | none    => IO.println "Did not terminate"
   | some sf => IO.println s!"involution ok: {sf.regs Reg.r0 == v}"   -- expected: true
 
+private def runCmpxchg (sz : Size) (expected : BitVec 64) : Option (BitVec 64 × BitVec 64) :=
+  let regs := zeroRegs
+    |> (RegFile.set · .r0 expected)
+    |> (RegFile.set · .r1 0x1000)
+    |> (RegFile.set · .r2 9)
+  let s : State := ⟨regs, writeMem zeroMem 0x1000 7 sz, 0⟩
+  let prog : Program := #[.atomic sz .cmpxchg true .r1 .r2 0, .exit]
+  (run prog s).map fun sf => (sf.regs .r0, readMem sf.mem 0x1000 sz)
+
+-- Check both the old value returned in R0 and the resulting memory.
+#guard runCmpxchg .word 0x100000007 == some (7, 9)
+#guard runCmpxchg .word 0x100000008 == some (7, 7)
+#guard runCmpxchg .dword 0x100000007 == some (7, 7)
+#guard runCmpxchg .dword 7 == some (7, 9)
+
 def lddwProg : Program :=
   #[ Instr.lddw Reg.r0 0xDEADBEEFCAFEBABE, Instr.exit, Instr.exit ]
 

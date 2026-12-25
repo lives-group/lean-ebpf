@@ -69,7 +69,7 @@ def interp (prog : Program) (oracle : CallOracle) : State → ℕ → Option Sta
           | AtomicOp.xor     => oldVal ^^^ s.regs src
           | AtomicOp.xchg    => s.regs src
           | AtomicOp.cmpxchg =>
-              if s.regs Reg.r0 = oldVal then s.regs src else oldVal
+              if cmpxchgExpected sz (s.regs Reg.r0) = oldVal then s.regs src else oldVal
         let mem'  := writeMem s.mem addr newVal sz
         let regs' := match op with
           | AtomicOp.cmpxchg => s.regs.set Reg.r0 oldVal
@@ -232,7 +232,7 @@ theorem interp_coherent
           | AtomicOp.xor     => oldVal ^^^ s₀.regs src
           | AtomicOp.xchg    => s₀.regs src
           | AtomicOp.cmpxchg =>
-              if s₀.regs Reg.r0 = oldVal then s₀.regs src else oldVal
+              if cmpxchgExpected sz (s₀.regs Reg.r0) = oldVal then s₀.regs src else oldVal
         let mem'  := writeMem s₀.mem addr newVal sz
         let regs' := match op with
           | AtomicOp.cmpxchg => s₀.regs.set Reg.r0 oldVal
@@ -597,7 +597,7 @@ private lemma interp_terminates_of_verifies
         | AtomicOp.xor     => oldVal ^^^ c_s.regs src
         | AtomicOp.xchg    => c_s.regs src
         | AtomicOp.cmpxchg =>
-            if c_s.regs Reg.r0 = oldVal then c_s.regs src else oldVal) with hnewVal
+            if cmpxchgExpected sz (c_s.regs Reg.r0) = oldVal then c_s.regs src else oldVal) with hnewVal
       set mem'  := writeMem c_s.mem addr newVal sz with hmem'
       set regs' := (match op with
         | AtomicOp.cmpxchg => c_s.regs.set Reg.r0 oldVal

@@ -1282,14 +1282,14 @@ lemma step_lddw_pc {prog : Program} {s sf : State}
     (hstep : Step prog s sf) :
     sf.pc = s.pc + 2 := (step_lddw_inv hprog hstep).2.2
 
-private abbrev atomicNewVal (op : AtomicOp) (oldVal srcVal r0Val : BitVec 64) : BitVec 64 :=
+private abbrev atomicNewVal (sz : Size) (op : AtomicOp) (oldVal srcVal r0Val : BitVec 64) : BitVec 64 :=
   match op with
   | AtomicOp.add     => oldVal + srcVal
   | AtomicOp.or      => oldVal ||| srcVal
   | AtomicOp.and     => oldVal &&& srcVal
   | AtomicOp.xor     => oldVal ^^^ srcVal
   | AtomicOp.xchg    => srcVal
-  | AtomicOp.cmpxchg => if r0Val = oldVal then srcVal else oldVal
+  | AtomicOp.cmpxchg => if cmpxchgExpected sz r0Val = oldVal then srcVal else oldVal
 
 private abbrev atomicNewRegs (op : AtomicOp) (fetch : Bool)
     (regs : RegFile) (src : Reg) (oldVal : BitVec 64) : RegFile :=
@@ -1304,7 +1304,7 @@ lemma step_atomic_inv {prog : Program} {s sf : State}
     (hstep : Step prog s sf) :
     sf.mem  = writeMem s.mem
                 (s.regs dst + BitVec.signExtend 64 off)
-                (atomicNewVal op
+                (atomicNewVal sz op
                   (readMem s.mem (s.regs dst + BitVec.signExtend 64 off) sz)
                   (s.regs src) (s.regs Reg.r0))
                 sz ∧
@@ -1794,7 +1794,7 @@ lemma sem_rule_atomic {prog : Program} {pc : ℕ}
               simp only [atomicNewVal, atomicNewRegs, holdval] at hmem hregs
               -- h1' is the updated heap after the atomic write
               let h1' := writeHeap h1 (s.regs dst + BitVec.signExtend 64 off) sz
-                           (atomicNewVal op old_val (s.regs src) (s.regs Reg.r0))
+                           (atomicNewVal sz op old_val (s.regs src) (s.regs Reg.r0))
               have hcons1 : Heap.Consistent (Heap.union h1' h2) s1.mem := by
                 rw [hmem]; exact consistent_union_writeHeap hdisj hcons hown
               have hdisj1 : Heap.Disjoint h1' h2 := disjoint_writeHeap hdisj hown
@@ -2126,7 +2126,8 @@ theorem interp_heapSafe
           | AtomicOp.and     => oldVal &&& s₀.regs src
           | AtomicOp.xor     => oldVal ^^^ s₀.regs src
           | AtomicOp.xchg    => s₀.regs src
-          | AtomicOp.cmpxchg => if s₀.regs Reg.r0 = oldVal then s₀.regs src else oldVal
+          | AtomicOp.cmpxchg =>
+              if cmpxchgExpected sz (s₀.regs Reg.r0) = oldVal then s₀.regs src else oldVal
         let mem'  := writeMem s₀.mem addr newVal sz
         let regs' := match op with
           | AtomicOp.cmpxchg => s₀.regs.set Reg.r0 oldVal

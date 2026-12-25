@@ -196,7 +196,7 @@ def wp_atomic (sz : Size) (op : AtomicOp) (fetch : Bool)
         | AtomicOp.and     => old_val &&& rf src
         | AtomicOp.xor     => old_val ^^^ rf src
         | AtomicOp.xchg    => rf src
-        | AtomicOp.cmpxchg => if rf Reg.r0 = old_val then rf src else old_val
+        | AtomicOp.cmpxchg => if cmpxchgExpected sz (rf Reg.r0) = old_val then rf src else old_val
       let h'  := writeHeap h addr sz new_val
       let rf' :=
         match op with
